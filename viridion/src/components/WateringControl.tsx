@@ -1,11 +1,19 @@
 import { Power } from 'lucide-react';
+import type { WateringSchedule } from '../types';
+
+interface WateringControlProps {
+  wateringStatus: boolean;
+  onToggleWatering: () => void;
+  wateringSchedule: WateringSchedule;
+  onScheduleChange: (schedule: WateringSchedule) => void;
+}
 
 const WateringControl = ({ 
   wateringStatus, 
   onToggleWatering, 
   wateringSchedule, 
   onScheduleChange 
-}) => {
+}: WateringControlProps) => {
   return (
     <div className="bg-white rounded-lg shadow-lg p-6">
       <h3 className="text-xl font-semibold text-gray-800 mb-4">Watering Control</h3>
@@ -16,7 +24,7 @@ const WateringControl = ({
           className={`w-full py-4 px-6 rounded-lg font-semibold text-white transition-colors flex items-center justify-center ${
             wateringStatus 
               ? 'bg-red-500 hover:bg-red-600' 
-              : 'bg-green-500 hover:bg-green-600'
+              : 'bg-emerald-900 hover:bg-green-600'
           }`}
         >
           <Power className="w-6 h-6 mr-2" />
@@ -55,7 +63,7 @@ const WateringControl = ({
             min="5"
             max="30"
             value={wateringSchedule.duration}
-            onChange={(e) => onScheduleChange({...wateringSchedule, duration: e.target.value})}
+            onChange={(e) => onScheduleChange({...wateringSchedule, duration: Number(e.target.value)})}
             className="w-full"
           />
         </div>
@@ -69,7 +77,7 @@ const WateringControl = ({
             min="20"
             max="50"
             value={wateringSchedule.threshold}
-            onChange={(e) => onScheduleChange({...wateringSchedule, threshold: e.target.value})}
+            onChange={(e) => onScheduleChange({...wateringSchedule, threshold: Number(e.target.value)})}
             className="w-full"
           />
           <p className="text-xs text-gray-500 mt-1">Water when soil moisture drops below this level</p>

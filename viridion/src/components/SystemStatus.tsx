@@ -1,4 +1,10 @@
-const StatusItem = ({ label, status, color }) => (
+interface StatusItemProps {
+    label: string;
+    status: string;
+    color: string;
+  }
+  
+  const StatusItem = ({ label, status, color }: StatusItemProps) => (
     <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
       <span className="text-gray-700">{label}</span>
       <span className={`px-3 py-1 rounded-full text-sm font-medium ${color}`}>
@@ -7,7 +13,12 @@ const StatusItem = ({ label, status, color }) => (
     </div>
   );
   
-  const SystemStatus = ({ wateringStatus, autoWateringEnabled }) => {
+  interface SystemStatusProps {
+    wateringStatus: boolean;
+    autoWateringEnabled: boolean;
+  }
+  
+  const SystemStatus = ({ wateringStatus, autoWateringEnabled }: SystemStatusProps) => {
     return (
       <div className="bg-white rounded-lg shadow-lg p-6">
         <h3 className="text-xl font-semibold text-gray-800 mb-4">System Status</h3>

@@ -1,7 +1,18 @@
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle,  } from 'lucide-react';
+import type {LucideIcon} from 'lucide-react';
+import type { MetricStatus } from '../types';
 
-const MetricCard = ({ icon: Icon, title, value, unit, status, optimal }) => {
-  const getStatusColor = () => {
+interface MetricCardProps {
+  icon: LucideIcon;
+  title: string;
+  value: number | string;
+  unit: string;
+  status: MetricStatus;
+  optimal: string;
+}
+
+const MetricCard = ({ icon: Icon, title, value, unit, status, optimal }: MetricCardProps) => {
+  const getStatusColor = (): string => {
     switch(status) {
       case 'good': return 'text-green-500';
       case 'warning': return 'text-yellow-500';
@@ -10,7 +21,7 @@ const MetricCard = ({ icon: Icon, title, value, unit, status, optimal }) => {
     }
   };
 
-  const iconColors = {
+  const iconColors: Record<string, string> = {
     Thermometer: '#ef4444',
     Wind: '#3b82f6',
     Droplets: '#06b6d4'

@@ -1,11 +1,19 @@
 import { Line } from 'react-chartjs-2';
+import type { ChartOptions } from 'chart.js';
+import type { ChartDataset, HistoricalDataPoint } from '../types';
 
-const ChartCard = ({ title, data, datasets }) => {
+interface ChartCardProps {
+  title: string;
+  data: HistoricalDataPoint[];
+  datasets: ChartDataset[];
+}
+
+const ChartCard = ({ title, data, datasets }: ChartCardProps) => {
   const chartData = {
     labels: data.map(d => d.time),
     datasets: datasets.map(dataset => ({
       label: dataset.label,
-      data: data.map(d => d[dataset.dataKey]),
+      data: data.map(d => d[dataset.dataKey as keyof HistoricalDataPoint] as number),
       borderColor: dataset.color,
       backgroundColor: dataset.color + '20',
       tension: 0.4,
@@ -13,7 +21,7 @@ const ChartCard = ({ title, data, datasets }) => {
     }))
   };
 
-  const options = {
+  const options: ChartOptions<'line'> = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
