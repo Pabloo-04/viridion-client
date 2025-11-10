@@ -6,12 +6,7 @@ export interface CurrentData {
     lastUpdate: string;
   }
   
-  export interface HistoricalDataPoint {
-    time: string;
-    temp: number;
-    humidity: number;
-    soil: number;
-  }
+  
   
   export interface WateringSchedule {
     enabled: boolean;
@@ -19,10 +14,19 @@ export interface CurrentData {
     threshold: number;
   }
   
+  
+
+  export interface HistoricalDataPoint {
+    time: string;          // formatted timestamp (e.g. "12:00")
+    temp?: number;
+    humidity?: number;
+    soil_moisture?: number;
+  }
+  
   export interface ChartDataset {
-    dataKey: string;
-    color: string;
     label: string;
+    dataKey: keyof HistoricalDataPoint;
+    color: string;
   }
   
   export type MetricStatus = 'good' | 'warning' | 'danger';
