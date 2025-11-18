@@ -45,15 +45,19 @@ function App() {
           getSoilMoistureHistory("plant1"),
         ]);
 
-        // Merge datasets by timestamp
+        console.log("Temperature data:", tempData);
+        console.log("Humidity data:", humData);
+        console.log("Soil data:", soilData);
+
+        // Merge datasets by timestamp - ensure consistent property names
         const merged: HistoricalDataPoint[] = tempData.map((t, i) => ({
           time: t.time,
-          temp: t.temp,
+          temp: t.temp ?? 0,
           humidity: humData[i]?.humidity ?? 0,
-          soil: soilData[i]?.soil_moisture ?? 0,
+          soil: soilData[i]?.soil_moisture ?? soilData[i]?.soil ?? 0, // Handle both property names
         }));
-        console.log(tempData)
-        console.log(humData)
+
+        console.log("Merged data:", merged);
         setHistoricalData(merged);
 
         // Update current data (last record)
@@ -62,7 +66,7 @@ function App() {
           setCurrentData({
             temperature: last.temp ?? 0,
             humidity: last.humidity ?? 0,
-            soilMoisture: last.soil_moisture ?? 0,
+            soilMoisture: last.soil ?? 0, // Changed from soil_moisture to soil
             wateringStatus: false,
             lastUpdate: new Date().toLocaleTimeString(),
           });
@@ -73,7 +77,7 @@ function App() {
     }
 
     fetchData();
-    const interval = setInterval(fetchData, 60_000); // refresh every minute
+    const interval = setInterval(fetchData, 60_000);
     return () => clearInterval(interval);
   }, []);
 
@@ -148,7 +152,7 @@ function App() {
               title="Soil Moisture History"
               data={historicalData}
               datasets={[
-                { dataKey: 'soil_moisture', color: '#06b6d4', label: 'Soil Moisture (%)' }
+                { dataKey: 'soil', color: '#06b6d4', label: 'Soil Moisture (%)' } // Changed from soil_moisture to soil
               ]}
             />
           </div>
