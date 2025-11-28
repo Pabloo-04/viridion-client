@@ -21,14 +21,15 @@ const WateringControl = ({
       <div className="mb-6">
         <button
           onClick={onToggleWatering}
+          disabled={wateringStatus}
           className={`w-full py-4 px-6 rounded-lg font-semibold text-white transition-colors flex items-center justify-center ${
-            wateringStatus 
-              ? 'bg-red-500 hover:bg-red-600' 
+            wateringStatus
+              ? 'bg-gray-400 cursor-not-allowed'
               : 'bg-emerald-900 hover:bg-green-600'
           }`}
         >
           <Power className="w-6 h-6 mr-2" />
-          {wateringStatus ? 'Stop Watering' : 'Start Watering'}
+          {wateringStatus ? 'Watering in Progress...' : 'Start Watering'}
         </button>
       </div>
 
@@ -56,7 +57,7 @@ const WateringControl = ({
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Duration (minutes): {wateringSchedule.duration}
+            Duration (seconds): {wateringSchedule.duration}
           </label>
           <input
             type="range"

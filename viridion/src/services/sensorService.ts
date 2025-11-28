@@ -1,5 +1,9 @@
-import type { HistoricalDataPoint } from "../types";
+import type { HistoricalDataPoint, WateringSchedule } from "../types";
 import { API_BASE } from "../config";
+
+// ============================
+// Interfaces
+// ============================
 
 // Shared interface for raw API data
 export interface SensorDataPoint {
@@ -7,19 +11,54 @@ export interface SensorDataPoint {
   temperature?: number;
   humidity?: number;
   soil_moisture?: number;
+  pressure?: number;
 }
 
+// Watering API responses
+export interface WateringToggleResponse {
+  success: boolean;
+  status: boolean;
+  mqtt_sent: boolean;
+  plant_id: string;
+  duration: number;
+  message: string;
+}
+
+export interface WateringStatusResponse {
+  wateringStatus: boolean;
+  schedule: {
+    enabled: boolean;
+    duration: number;
+    threshold: number;
+  };
+}
+
+export interface WateringHistoryItem {
+  id: number;
+  timestamp: string;
+  duration: number;
+  triggered_by: string;
+}
+
+// ============================
+// Utility Functions
+// ============================
+
 /**
- * Utility to format timestamps as "HH:MM"
+ * Utility to format timestamps as "HH:MM:SS"
  */
 function formatTimeLabel(timestamp: string): string {
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString([], { 
-      hour: "2-digit", 
-      minute: "2-digit",
-      second: "2-digit" // 👈 Add seconds for uniqueness
-    });
+  const date = new Date(timestamp);
+  return date.toLocaleTimeString([], { 
+    hour: "2-digit", 
+    minute: "2-digit",
+    second: "2-digit"
+  });
 }
+
+// ============================
+// Sensor History Functions
+// ============================
 
 /**
  * Fetch temperature history
@@ -38,9 +77,10 @@ export async function getTemperatureHistory(
 
   return json.map((d) => ({
     time: formatTimeLabel(d.timestamp),
-    temp: d.temperature?? 0,
+    temp: d.temperature ?? 0,
     humidity: 0,
     soil: 0,
+    pressure: 0,
   }));
 }
 
@@ -64,6 +104,32 @@ export async function getHumidityHistory(
     temp: 0,
     humidity: d.humidity ?? 0,
     soil: 0,
+    pressure: 0
+  }));
+}
+
+
+/**
+ * Fetch humidity history
+ */
+export async function getPressureHistory(
+  plantId?: string,
+  limit: number = 50
+): Promise<HistoricalDataPoint[]> {
+  const params = new URLSearchParams();
+  if (plantId) params.append("plant_id", plantId);
+  params.append("limit", limit.toString());
+
+  const res = await fetch(`${API_BASE}/sensors/pressure?${params.toString()}`);
+  if (!res.ok) throw new Error("Failed to fetch humidity data");
+  const json: SensorDataPoint[] = await res.json();
+
+  return json.map((d) => ({
+    time: formatTimeLabel(d.timestamp),
+    temp: 0,
+    humidity: 0,
+    soil: 0,
+    pressure: d.pressure ?? 0
   }));
 }
 
@@ -86,6 +152,95 @@ export async function getSoilMoistureHistory(
     time: formatTimeLabel(d.timestamp),
     temp: 0,
     humidity: 0,
+    pressure: 0,
     soil: d.soil_moisture ?? 0,
   }));
+}
+
+// ============================
+// Watering Control Functions
+// ============================
+
+/**
+ * Toggle watering on/off
+ */
+export async function toggleWatering(
+  status: boolean,
+  plantId: string = "plant1",
+  duration?: number
+): Promise<WateringToggleResponse> {
+  const payload = {
+    status,
+    plant_id: plantId,
+    ...(duration !== undefined && { duration })
+  };
+
+  console.log('📤 Sending payload to /watering/toggle:', payload);
+
+
+  const res = await fetch(`${API_BASE}/watering/toggle`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to toggle watering");
+  }
+
+  return res.json();
+}
+
+/**
+ * Get current watering status
+ */
+export async function getWateringStatus(): Promise<WateringStatusResponse> {
+  const res = await fetch(`${API_BASE}/watering/status`);
+  
+  if (!res.ok) {
+    throw new Error("Failed to fetch watering status");
+  }
+
+  return res.json();
+}
+
+/**
+ * Get watering event history
+ */
+export async function getWateringHistory(
+  limit: number = 50
+): Promise<WateringHistoryItem[]> {
+  const params = new URLSearchParams();
+  params.append("limit", limit.toString());
+
+  const res = await fetch(`${API_BASE}/watering/history?${params.toString()}`);
+  
+  if (!res.ok) {
+    throw new Error("Failed to fetch watering history");
+  }
+
+  return res.json();
+}
+
+/**
+ * Update watering schedule settings
+ */
+export async function updateWateringSchedule(
+  schedule: WateringSchedule
+): Promise<{ success: boolean; schedule: WateringSchedule; message: string }> {
+  const res = await fetch(`${API_BASE}/watering/schedule`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(schedule),
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to update watering schedule");
+  }
+
+  return res.json();
 }
