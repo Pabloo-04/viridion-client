@@ -3,7 +3,9 @@ export interface CurrentData {
     humidity: number;
     soilMoisture: number;
     pressure: number;
+    light: number;
     wateringStatus: boolean;
+    waterTankStatus: boolean;
     lastUpdate: string;
   }
   
@@ -18,11 +20,12 @@ export interface CurrentData {
   
 
   export interface HistoricalDataPoint {
-    time: string;          
+    time: string;
     temp?: number;
     humidity?: number;
     soil: number;
     pressure: number;
+    light?: number;
   }
   
   export interface ChartDataset {

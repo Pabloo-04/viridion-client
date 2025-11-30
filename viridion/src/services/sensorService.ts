@@ -12,6 +12,7 @@ export interface SensorDataPoint {
   humidity?: number;
   soil_moisture?: number;
   pressure?: number;
+  light?: number;
 }
 
 // Watering API responses
@@ -38,6 +39,13 @@ export interface WateringHistoryItem {
   timestamp: string;
   duration: number;
   triggered_by: string;
+}
+
+export interface WaterTankStatusResponse {
+  has_water: boolean;
+  status: string;
+  plant_id: string;
+  last_update: string;
 }
 
 // ============================
@@ -157,6 +165,31 @@ export async function getSoilMoistureHistory(
   }));
 }
 
+/**
+ * Fetch light history
+ */
+export async function getLightHistory(
+  plantId?: string,
+  limit: number = 50
+): Promise<HistoricalDataPoint[]> {
+  const params = new URLSearchParams();
+  if (plantId) params.append("plant_id", plantId);
+  params.append("limit", limit.toString());
+
+  const res = await fetch(`${API_BASE}/sensors/light?${params.toString()}`);
+  if (!res.ok) throw new Error("Failed to fetch light data");
+  const json: SensorDataPoint[] = await res.json();
+
+  return json.map((d) => ({
+    time: formatTimeLabel(d.timestamp),
+    temp: 0,
+    humidity: 0,
+    pressure: 0,
+    soil: 0,
+    light: d.light ?? 0,
+  }));
+}
+
 // ============================
 // Watering Control Functions
 // ============================
@@ -240,6 +273,28 @@ export async function updateWateringSchedule(
 
   if (!res.ok) {
     throw new Error("Failed to update watering schedule");
+  }
+
+  return res.json();
+}
+
+// ============================
+// Water Tank Status Function
+// ============================
+
+/**
+ * Get water tank status
+ */
+export async function getWaterTankStatus(
+  plantId: string = "plant1"
+): Promise<WaterTankStatusResponse> {
+  const params = new URLSearchParams();
+  params.append("plant_id", plantId);
+
+  const res = await fetch(`${API_BASE}/sensors/tank/status?${params.toString()}`);
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch water tank status");
   }
 
   return res.json();
