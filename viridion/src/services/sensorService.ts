@@ -73,11 +73,15 @@ function formatTimeLabel(timestamp: string): string {
  */
 export async function getTemperatureHistory(
   plantId?: string,
-  limit: number = 50
+  limit: number = 50,
+  startDate?: string,
+  endDate?: string
 ): Promise<HistoricalDataPoint[]> {
   const params = new URLSearchParams();
   if (plantId) params.append("plant_id", plantId);
   params.append("limit", limit.toString());
+  if (startDate) params.append("start_date", startDate);
+  if (endDate) params.append("end_date", endDate);
 
   const res = await fetch(`${API_BASE}/sensors/temperature?${params.toString()}`);
   if (!res.ok) throw new Error("Failed to fetch temperature data");
@@ -97,11 +101,15 @@ export async function getTemperatureHistory(
  */
 export async function getHumidityHistory(
   plantId?: string,
-  limit: number = 50
+  limit: number = 50,
+  startDate?: string,
+  endDate?: string
 ): Promise<HistoricalDataPoint[]> {
   const params = new URLSearchParams();
   if (plantId) params.append("plant_id", plantId);
   params.append("limit", limit.toString());
+  if (startDate) params.append("start_date", startDate);
+  if (endDate) params.append("end_date", endDate);
 
   const res = await fetch(`${API_BASE}/sensors/humidity?${params.toString()}`);
   if (!res.ok) throw new Error("Failed to fetch humidity data");
@@ -118,18 +126,22 @@ export async function getHumidityHistory(
 
 
 /**
- * Fetch humidity history
+ * Fetch pressure history
  */
 export async function getPressureHistory(
   plantId?: string,
-  limit: number = 50
+  limit: number = 50,
+  startDate?: string,
+  endDate?: string
 ): Promise<HistoricalDataPoint[]> {
   const params = new URLSearchParams();
   if (plantId) params.append("plant_id", plantId);
   params.append("limit", limit.toString());
+  if (startDate) params.append("start_date", startDate);
+  if (endDate) params.append("end_date", endDate);
 
   const res = await fetch(`${API_BASE}/sensors/pressure?${params.toString()}`);
-  if (!res.ok) throw new Error("Failed to fetch humidity data");
+  if (!res.ok) throw new Error("Failed to fetch pressure data");
   const json: SensorDataPoint[] = await res.json();
 
   return json.map((d) => ({
@@ -170,11 +182,15 @@ export async function getSoilMoistureHistory(
  */
 export async function getLightHistory(
   plantId?: string,
-  limit: number = 50
+  limit: number = 50,
+  startDate?: string,
+  endDate?: string
 ): Promise<HistoricalDataPoint[]> {
   const params = new URLSearchParams();
   if (plantId) params.append("plant_id", plantId);
   params.append("limit", limit.toString());
+  if (startDate) params.append("start_date", startDate);
+  if (endDate) params.append("end_date", endDate);
 
   const res = await fetch(`${API_BASE}/sensors/light?${params.toString()}`);
   if (!res.ok) throw new Error("Failed to fetch light data");
@@ -229,9 +245,13 @@ export async function toggleWatering(
 /**
  * Get current watering status
  */
-export async function getWateringStatus(): Promise<WateringStatusResponse> {
-  const res = await fetch(`${API_BASE}/watering/status`);
-  
+export async function getWateringStatus(plantId?: string): Promise<WateringStatusResponse> {
+  const params = new URLSearchParams();
+  if (plantId) params.append("plant_id", plantId);
+
+  const url = plantId ? `${API_BASE}/watering/status?${params.toString()}` : `${API_BASE}/watering/status`;
+  const res = await fetch(url);
+
   if (!res.ok) {
     throw new Error("Failed to fetch watering status");
   }

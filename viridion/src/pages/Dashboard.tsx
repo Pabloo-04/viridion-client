@@ -13,6 +13,7 @@ import { Droplets, Thermometer, Wind, Gauge, Activity, Sun } from 'lucide-react'
 import PageHeader from '../components/PageHeader';
 import MetricCard from '../components/MetricCard';
 import StatusCard from '../components/StatusCard';
+import PlantMetricCard from '../components/PlantMetricCard';
 import ChartCard from '../components/ChartCard';
 import WateringControl from '../components/WateringControl';
 import type { 
@@ -118,7 +119,7 @@ const Dashboard = () => {
       try {
         const [soilData, wateringStatusData] = await Promise.all([
           getSoilMoistureHistory(selectedPlantId),
-          getWateringStatus()
+          getWateringStatus(selectedPlantId)
         ]);
 
         console.log(`Soil data for ${selectedPlantId}:`, soilData);
@@ -167,12 +168,12 @@ const Dashboard = () => {
   
       
       if (newStatus === true && wateringSchedule.duration) {
-        const durationInMs = (wateringSchedule.duration +10)* 1000; 
+        const durationInMs = (wateringSchedule.duration +10)* 1000;
         console.log(`⏱️ Scheduled status refresh in ${wateringSchedule.duration+5} seconds`);
-  
+
         setTimeout(async () => {
           try {
-            const statusData = await getWateringStatus();
+            const statusData = await getWateringStatus(selectedPlantId);
             console.log('🔄 Auto-refreshed watering status after duration:', statusData);
             setCurrentData(prev => ({
               ...prev,
@@ -321,13 +322,14 @@ const Dashboard = () => {
               />
 
               {/* Plant Soil Moisture Card */}
-              <MetricCard
+              <PlantMetricCard
                 icon={Droplets}
                 title="Soil Moisture"
                 value={currentData.soilMoisture}
                 unit="%"
                 status={getMetricStatus(currentData.soilMoisture, 'soil')}
                 optimal="40-60%"
+                plantName={selectedPlantId === 'plant1' ? 'Plant 1' : 'Plant 2'}
               />
             </div>
 
