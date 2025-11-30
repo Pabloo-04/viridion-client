@@ -1,258 +1,247 @@
 import { useState } from 'react';
-import { Brain, Camera, Upload, AlertCircle, CheckCircle, Info, Sparkles } from 'lucide-react';
+import { Brain, Droplets, RefreshCw, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
-interface PredictionResult {
-condition: string;
-confidence: number;
-recommendations: string[];
-severity: 'healthy' | 'warning' | 'critical';
-}
+import { getWateringPrediction } from '../services/sensorService';
+import type { WateringPredictionResponse } from '../services/sensorService';
+
 const Inference = () => {
-const [selectedImage, setSelectedImage] = useState<string | null>(null);
-const [isAnalyzing, setIsAnalyzing] = useState(false);
-const [prediction, setPrediction] = useState<PredictionResult | null>(null);
-const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-const file = event.target.files?.[0];
-if (file) {
-const reader = new FileReader();
-reader.onloadend = () => {
-setSelectedImage(reader.result as string);
-setPrediction(null);
-};
-reader.readAsDataURL(file);
-}
-};
-const analyzePlant = async () => {
-if (!selectedImage) return;
-setIsAnalyzing(true);
+  const [selectedPlantId, setSelectedPlantId] = useState<string>('plant1');
+  const [prediction, setPrediction] = useState<WateringPredictionResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-// Simulate AI analysis
-await new Promise(resolve => setTimeout(resolve, 2500));
+  const fetchPrediction = async () => {
+    setIsLoading(true);
+    setError(null);
 
-// Mock prediction result
-const mockPrediction: PredictionResult = {
-  condition: 'Leaf Spot Disease Detected',
-  confidence: 87.5,
-  severity: 'warning',
-  recommendations: [
-    'Remove affected leaves to prevent spread',
-    'Apply organic fungicide treatment',
-    'Reduce watering frequency to avoid moisture buildup',
-    'Ensure proper air circulation around the plant',
-    'Monitor daily for next 7-10 days'
-  ]
-};
+    try {
+      const result = await getWateringPrediction(selectedPlantId);
+      console.log('Watering prediction:', result);
+      setPrediction(result);
+    } catch (err) {
+      console.error('Failed to fetch prediction:', err);
+      setError('Failed to fetch watering recommendation. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-setPrediction(mockPrediction);
-setIsAnalyzing(false);
-};
-const getSeverityColor = (severity: string) => {
-switch (severity) {
-case 'healthy':
-return 'bg-green-100 text-green-800 border-green-300';
-case 'warning':
-return 'bg-yellow-100 text-yellow-800 border-yellow-300';
-case 'critical':
-return 'bg-red-100 text-red-800 border-red-300';
-default:
-return 'bg-gray-100 text-gray-800 border-gray-300';
-}
-};
-const getSeverityIcon = (severity: string) => {
-switch (severity) {
-case 'healthy':
-return <CheckCircle className="w-6 h-6" />;
-case 'warning':
-return <AlertCircle className="w-6 h-6" />;
-case 'critical':
-return <AlertCircle className="w-6 h-6" />;
-default:
-return <Info className="w-6 h-6" />;
-}
-};
-return (
-<>
-<PageHeader 
-     title="AI Plant Analysis" 
-     subtitle="Upload plant images for intelligent health diagnosis" 
-   />
-  <div className="px-6 pb-6">
-    <div className="max-w-6xl mx-auto">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Upload Section */}
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <div className="flex items-center space-x-3 mb-6">
-            <Camera className="w-6 h-6 text-emerald-600" />
-            <h3 className="text-xl font-medium text-gray-800">Upload Plant Image</h3>
-          </div>
+  const getConfidenceColor = (confidence: number) => {
+    if (confidence >= 0.8) return 'text-green-600';
+    if (confidence >= 0.6) return 'text-yellow-600';
+    return 'text-orange-600';
+  };
 
-          <div className="border-3 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-emerald-500 transition-colors">
-            {!selectedImage ? (
-              <label className="cursor-pointer block">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-                <Upload className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-600 font-medium mb-2">Click to upload an image</p>
-                <p className="text-sm text-gray-500">PNG, JPG up to 10MB</p>
-              </label>
-            ) : (
+  const getConfidenceBgColor = (confidence: number) => {
+    if (confidence >= 0.8) return 'bg-green-500';
+    if (confidence >= 0.6) return 'bg-yellow-500';
+    return 'bg-orange-500';
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="AI Watering Recommendations"
+        subtitle="Get intelligent watering suggestions powered by machine learning"
+      />
+
+      <div className="px-6 pb-6">
+        <div className="max-w-4xl mx-auto">
+
+          {/* Control Panel */}
+          <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div className="flex items-center mb-4">
+              <Brain className="w-6 h-6 text-purple-600 mr-2" />
+              <h3 className="text-xl font-semibold text-gray-800">Get Recommendation</h3>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Plant Selector */}
               <div>
-                <img
-                  src={selectedImage}
-                  alt="Selected plant"
-                  className="max-w-full h-auto rounded-lg mb-4 mx-auto"
-                  style={{ maxHeight: '400px' }}
-                />
-                <label className="cursor-pointer inline-block">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    className="hidden"
-                  />
-                  <span className="text-emerald-600 hover:text-emerald-700 font-medium">
-                    Change Image
-                  </span>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Select Plant
                 </label>
+                <select
+                  value={selectedPlantId}
+                  onChange={(e) => setSelectedPlantId(e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="plant1">Plant 1</option>
+                  <option value="plant2">Plant 2</option>
+                </select>
+              </div>
+
+              {/* Analyze Button */}
+              <div className="flex items-end">
+                <button
+                  onClick={fetchPrediction}
+                  disabled={isLoading}
+                  className={`w-full px-6 py-3 rounded-lg font-semibold text-white transition-colors flex items-center justify-center space-x-2 ${
+                    isLoading
+                      ? 'bg-gray-400 cursor-not-allowed'
+                      : 'bg-emerald-600 hover:bg-emerald-700'
+                  }`}
+                >
+                  {isLoading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                      <span>Analyzing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="w-5 h-5" />
+                      <span>Get AI Recommendation</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Error Message */}
+            {error && (
+              <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-4 flex items-center text-red-700">
+                <AlertCircle className="w-5 h-5 mr-2 flex-shrink-0" />
+                <span>{error}</span>
               </div>
             )}
           </div>
 
-          {selectedImage && !isAnalyzing && !prediction && (
-            <button
-              onClick={analyzePlant}
-              className="w-full mt-6 bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-4 rounded-lg flex items-center justify-center space-x-2 transition-colors shadow-md text-lg font-medium"
-            >
-              <Brain className="w-6 h-6" />
-              <span>Analyze Plant Health</span>
-            </button>
-          )}
-
-          {isAnalyzing && (
-            <div className="mt-6 text-center">
-              <div className="inline-flex items-center space-x-3 bg-emerald-50 px-6 py-4 rounded-lg">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-600"></div>
-                <span className="text-emerald-700 font-medium">Analyzing image...</span>
+          {/* Prediction Results */}
+          {prediction && !isLoading && (
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <div className="flex items-center mb-6">
+                <Sparkles className="w-6 h-6 text-purple-600 mr-2" />
+                <h3 className="text-xl font-semibold text-gray-800">AI Recommendation</h3>
               </div>
-            </div>
-          )}
-        </div>
 
-        {/* Results Section */}
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <div className="flex items-center space-x-3 mb-6">
-            <Sparkles className="w-6 h-6 text-purple-600" />
-            <h3 className="text-xl font-medium text-gray-800">Analysis Results</h3>
-          </div>
+              {/* Main Recommendation Card */}
+              <div className={`border-2 rounded-xl p-6 mb-6 ${
+                prediction.should_water
+                  ? 'bg-blue-50 border-blue-300'
+                  : 'bg-green-50 border-green-300'
+              }`}>
+                <div className="flex items-start space-x-4">
+                  <div className={`flex-shrink-0 w-16 h-16 rounded-full flex items-center justify-center ${
+                    prediction.should_water ? 'bg-blue-500' : 'bg-green-500'
+                  }`}>
+                    {prediction.should_water ? (
+                      <Droplets className="w-8 h-8 text-white" />
+                    ) : (
+                      <CheckCircle className="w-8 h-8 text-white" />
+                    )}
+                  </div>
 
-          {!prediction && !isAnalyzing && (
-            <div className="text-center py-12">
-              <Brain className="w-20 h-20 text-gray-300 mx-auto mb-4" />
-              <p className="text-gray-500 text-lg">Upload an image to get started</p>
-              <p className="text-gray-400 text-sm mt-2">
-                Our AI will analyze your plant's health and provide recommendations
-              </p>
-            </div>
-          )}
-
-          {prediction && (
-            <div className="space-y-6">
-              {/* Condition Badge */}
-              <div className={`border-2 rounded-xl p-4 ${getSeverityColor(prediction.severity)}`}>
-                <div className="flex items-center space-x-3">
-                  {getSeverityIcon(prediction.severity)}
                   <div className="flex-1">
-                    <h4 className="font-bold text-lg">{prediction.condition}</h4>
-                    <p className="text-sm opacity-75">Confidence: {prediction.confidence}%</p>
+                    <h4 className={`text-2xl font-bold mb-2 ${
+                      prediction.should_water ? 'text-blue-800' : 'text-green-800'
+                    }`}>
+                      {prediction.should_water ? 'Watering Recommended' : 'No Watering Needed'}
+                    </h4>
+                    <p className={`text-lg ${
+                      prediction.should_water ? 'text-blue-700' : 'text-green-700'
+                    }`}>
+                      {prediction.should_water
+                        ? `Your ${selectedPlantId === 'plant1' ? 'Plant 1' : 'Plant 2'} would benefit from watering.`
+                        : `Your ${selectedPlantId === 'plant1' ? 'Plant 1' : 'Plant 2'} has adequate moisture.`
+                      }
+                    </p>
                   </div>
                 </div>
               </div>
 
-              {/* Confidence Bar */}
-              <div>
-                <div className="flex justify-between text-sm text-gray-600 mb-2">
-                  <span>Confidence Level</span>
-                  <span className="font-medium">{prediction.confidence}%</span>
+              {/* Confidence Score */}
+              <div className="mb-6">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-semibold text-gray-800">Confidence Level</h4>
+                  <span className={`text-2xl font-bold ${getConfidenceColor(prediction.confidence)}`}>
+                    {(prediction.confidence * 100).toFixed(1)}%
+                  </span>
                 </div>
-                <div className="w-full bg-gray-200 rounded-full h-3">
+
+                <div className="w-full bg-gray-200 rounded-full h-4">
                   <div
-                    className="bg-gradient-to-r from-emerald-500 to-emerald-600 h-3 rounded-full transition-all duration-500"
-                    style={{ width: `${prediction.confidence}%` }}
+                    className={`h-4 rounded-full transition-all duration-500 ${getConfidenceBgColor(prediction.confidence)}`}
+                    style={{ width: `${prediction.confidence * 100}%` }}
                   ></div>
                 </div>
+
+                <p className="text-sm text-gray-600 mt-2">
+                  {prediction.confidence >= 0.8 && 'High confidence - Very reliable recommendation'}
+                  {prediction.confidence >= 0.6 && prediction.confidence < 0.8 && 'Medium confidence - Fairly reliable recommendation'}
+                  {prediction.confidence < 0.6 && 'Lower confidence - Consider additional factors'}
+                </p>
               </div>
 
-              {/* Recommendations */}
-              <div>
-                <h4 className="font-medium text-gray-800 mb-3 flex items-center space-x-2">
-                  <Info className="w-5 h-5 text-blue-600" />
-                  <span>Recommended Actions</span>
-                </h4>
-                <ul className="space-y-3">
-                  {prediction.recommendations.map((rec, index) => (
-                    <li key={index} className="flex items-start space-x-3 bg-blue-50 p-3 rounded-lg">
-                      <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-medium">
-                        {index + 1}
-                      </span>
-                      <span className="text-gray-700 text-sm">{rec}</span>
-                    </li>
-                  ))}
-                </ul>
+              {/* Model Information */}
+              <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600">Prediction Model</p>
+                    <p className="text-lg font-semibold text-gray-800 capitalize">
+                      {prediction.method.replace(/_/g, ' ')}
+                    </p>
+                  </div>
+                  <Brain className="w-8 h-8 text-purple-500" />
+                </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex space-x-3 pt-4 border-t">
-                <button
-                  onClick={() => {
-                    setSelectedImage(null);
-                    setPrediction(null);
-                  }}
-                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-3 rounded-lg transition-colors font-medium"
-                >
-                  New Analysis
-                </button>
-                <button className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded-lg transition-colors font-medium">
-                  Save Report
-                </button>
-              </div>
+              {/* Action Suggestion */}
+              {prediction.should_water && (
+                <div className="mt-6 bg-blue-100 border border-blue-300 rounded-lg p-4">
+                  <h4 className="font-semibold text-blue-800 mb-2 flex items-center">
+                    <Droplets className="w-5 h-5 mr-2" />
+                    Suggested Action
+                  </h4>
+                  <p className="text-blue-700">
+                    Navigate to the Dashboard to activate watering for this plant. The recommended duration
+                    can be adjusted based on your plant's specific needs.
+                  </p>
+                </div>
+              )}
             </div>
           )}
+
+          {/* Empty State */}
+          {!prediction && !isLoading && !error && (
+            <div className="bg-white rounded-xl shadow-lg p-12 text-center">
+              <Brain className="w-20 h-20 text-gray-300 mx-auto mb-4" />
+              <h3 className="text-xl font-medium text-gray-600 mb-2">No Recommendation Yet</h3>
+              <p className="text-gray-500">
+                Select a plant and click "Get AI Recommendation" to receive intelligent watering suggestions
+              </p>
+            </div>
+          )}
+
+          {/* Info Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+            <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-xl shadow-lg p-6">
+              <Brain className="w-12 h-12 mb-3 opacity-90" />
+              <h4 className="font-bold text-lg mb-2">XGBoost Model</h4>
+              <p className="text-purple-100 text-sm">
+                Advanced gradient boosting algorithm trained on sensor data and plant health metrics
+              </p>
+            </div>
+
+            <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl shadow-lg p-6">
+              <Droplets className="w-12 h-12 mb-3 opacity-90" />
+              <h4 className="font-bold text-lg mb-2">Smart Decisions</h4>
+              <p className="text-blue-100 text-sm">
+                Analyzes soil moisture, temperature, humidity, and historical patterns
+              </p>
+            </div>
+
+            <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white rounded-xl shadow-lg p-6">
+              <Sparkles className="w-12 h-12 mb-3 opacity-90" />
+              <h4 className="font-bold text-lg mb-2">Optimized Care</h4>
+              <p className="text-emerald-100 text-sm">
+                Prevent over-watering and under-watering with data-driven recommendations
+              </p>
+            </div>
+          </div>
         </div>
       </div>
-
-      {/* Info Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-        <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white rounded-xl shadow-lg p-6">
-          <Brain className="w-12 h-12 mb-3 opacity-90" />
-          <h4 className="font-bold text-lg mb-2">AI-Powered</h4>
-          <p className="text-emerald-100 text-sm">
-            Advanced machine learning models trained on thousands of plant images
-          </p>
-        </div>
-
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl shadow-lg p-6">
-          <CheckCircle className="w-12 h-12 mb-3 opacity-90" />
-          <h4 className="font-bold text-lg mb-2">Accurate Detection</h4>
-          <p className="text-blue-100 text-sm">
-            Identifies 50+ common plant diseases and health conditions
-          </p>
-        </div>
-
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-xl shadow-lg p-6">
-          <Sparkles className="w-12 h-12 mb-3 opacity-90" />
-          <h4 className="font-bold text-lg mb-2">Smart Recommendations</h4>
-          <p className="text-purple-100 text-sm">
-            Get personalized care tips based on your plant's specific needs
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</>
-);
+    </>
+  );
 };
+
 export default Inference;

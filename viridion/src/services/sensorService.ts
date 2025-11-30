@@ -319,3 +319,34 @@ export async function getWaterTankStatus(
 
   return res.json();
 }
+
+// ============================
+// AI Predictions
+// ============================
+
+export interface WateringPredictionResponse {
+  should_water: boolean;
+  confidence: number;
+  method: string;
+}
+
+/**
+ * Get AI watering recommendation
+ */
+export async function getWateringPrediction(
+  plantId: string = "plant1"
+): Promise<WateringPredictionResponse> {
+  const res = await fetch(`${API_BASE}/predictions/watering`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ plant_id: plantId }),
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch watering prediction");
+  }
+
+  return res.json();
+}
