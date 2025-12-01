@@ -41,7 +41,7 @@ const Inference = () => {
   return (
     <>
       <PageHeader
-        title="AI Watering Recommendations"
+        title="Watering Recommendations"
         subtitle="Get intelligent watering suggestions powered by machine learning"
       />
 

@@ -32,7 +32,7 @@ const MetricCard = ({ icon: Icon, title, value, unit, status, optimal }: MetricC
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
           <Icon className="w-8 h-8 mr-3" style={{ color: iconColors[Icon.name] || '#06b6d4' }} />
-          <h3 className="text-lg font-semibold text-gray-700">{title}</h3>
+          <h3 className="text-2xs font-light text-emerald-900 tracking-wide mb-1">{title}</h3>
         </div>
       </div>
       <div className={`text-4xl font-bold ${getStatusColor()}`}>

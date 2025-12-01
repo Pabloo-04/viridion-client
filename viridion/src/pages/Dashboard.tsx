@@ -16,12 +16,12 @@ import StatusCard from '../components/StatusCard';
 import PlantMetricCard from '../components/PlantMetricCard';
 import ChartCard from '../components/ChartCard';
 import WateringControl from '../components/WateringControl';
-import type { 
-  CurrentData, 
-  HistoricalDataPoint, 
-  WateringSchedule, 
-  MetricStatus, 
-  MetricType 
+import type {
+  CurrentData,
+  HistoricalDataPoint,
+  WateringSchedule,
+  MetricStatus,
+  MetricType
 } from '../types';
 import {
   getTemperatureHistory,
@@ -33,6 +33,7 @@ import {
   getWateringStatus,
   getWaterTankStatus
 } from '../services/sensorService';
+import { useSensorData } from '../hooks/useSensorData';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
 
@@ -58,6 +59,55 @@ const Dashboard = () => {
     duration: 10,
     threshold: 30
   });
+
+  // WebSocket real-time data for selected plant
+  const { data: wsData, isConnected } = useSensorData(selectedPlantId);
+
+  // Update current data when WebSocket receives new data
+  useEffect(() => {
+    if (wsData) {
+      console.log(' WebSocket data received:', wsData);
+
+      setCurrentData(prev => ({
+        ...prev,
+        ...(wsData.temperature !== undefined && { temperature: wsData.temperature }),
+        ...(wsData.humidity !== undefined && { humidity: wsData.humidity }),
+        ...(wsData.soil_moisture !== undefined && { soilMoisture: wsData.soil_moisture }),
+        ...(wsData.pressure !== undefined && { pressure: wsData.pressure }),
+        ...(wsData.light !== undefined && { light: wsData.light }),
+        ...(wsData.watering_status !== undefined && { wateringStatus: wsData.watering_status }),
+        ...(wsData.water_tank_status !== undefined && { waterTankStatus: wsData.water_tank_status }),
+        lastUpdate: new Date().toLocaleTimeString()
+      }));
+
+      // Update historical data with new data point for real-time graph updates
+      if (wsData.timestamp) {
+        const newDataPoint: HistoricalDataPoint = {
+          time: new Date(wsData.timestamp).toLocaleTimeString(),
+          temp: wsData.temperature,
+          humidity: wsData.humidity,
+          soil: wsData.soil_moisture ?? 0,
+          pressure: wsData.pressure ?? 0,
+          light: wsData.light
+        };
+
+        // Add to general historical data
+        setHistoricalData(prev => {
+          const updated = [...prev, newDataPoint];
+          // Keep last 50 points for performance
+          return updated.slice(-50);
+        });
+
+        // Add to plant-specific soil data
+        if (wsData.soil_moisture !== undefined) {
+          setPlantSoilData(prev => {
+            const updated = [...prev, newDataPoint];
+            return updated.slice(-50);
+          });
+        }
+      }
+    }
+  }, [wsData]);
 
   // Fetch general garden metrics (independent of plant selection)
   useEffect(() => {
@@ -205,17 +255,27 @@ const Dashboard = () => {
 
   return (
     <>
-      <PageHeader 
-        title="Garden Overview" 
-        subtitle="Real-time monitoring and control" 
+      <PageHeader
+        title="Garden Overview"
+        subtitle="Real-time monitoring and control"
       />
-      
+
       <div className="px-6 pb-6">
         <div className="max-w-7xl mx-auto space-y-8">
 
+          {/* WebSocket Connection Status */}
+          <div className={`flex items-center justify-center gap-2 px-4 py-2 rounded-lg ${
+            isConnected ? 'bg-green-50 text-green-700' : 'bg-yellow-50 text-yellow-700'
+          }`}>
+            <div className={`w-2 h-2 rounded-full ${isConnected ? 'animate-pulse' : 'bg-yellow-500'}`}></div>
+            <span className="text-sm font-medium">
+              {isConnected ? 'Live Data - Connected' : 'Connecting to live data...'}
+            </span>
+          </div>
+
           {/* General Garden Metrics Section */}
           <div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">General Garden Metrics</h2>
+            <h2 className="text-3xl font-light text-emerald-900 tracking-wide mb-1">General Garden Metrics</h2>
 
             {/* General Metric Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-6">

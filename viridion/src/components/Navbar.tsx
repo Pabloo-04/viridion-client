@@ -8,7 +8,7 @@ lastUpdate: string;
 const Navbar = ({ currentPage, onNavigate, lastUpdate }: NavbarProps) => {
 const navItems: { id: PageType; label: string }[] = [
 { id: 'dashboard', label: 'Dashboard' },
-{ id: 'schedule', label: 'Schedule' },
+{ id: 'schedule', label: 'History' },
 { id: 'inference', label: 'Inference' }
 ];
 return (

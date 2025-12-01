@@ -115,7 +115,7 @@ const HistoricalChart = ({ title, data, dataKey, color, label, unit = '' }: Hist
 
   return (
     <div className="bg-white rounded-lg shadow-lg p-6">
-      <h3 className="text-lg font-semibold text-gray-800 mb-4">{title}</h3>
+      <h3 className="text-2xm font-light text-emerald-900 tracking-wide mb-1">{title}</h3>
       <div style={{ height: '300px' }}>
         <Line data={chartData} options={options} />
       </div>
